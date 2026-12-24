@@ -199,7 +199,7 @@ function apply(d){
 async function send(fn,body,after){muts++;try{const d=await rpc(fn,body);off=false;if(d.res=="clave"){toast("Este link de cabina no es válido");return}if(after)after(d);apply(d);return d}catch{toast("Sin conexión. Inténtalo de nuevo");rev=0}finally{muts++}}
 const dj=(a,id=null,g=null)=>send("dj",{p_clave:clave,p_accion:a,p_id:id,p_g:g});
 async function poll(){if(!document.hidden){const m=muts;try{const d=await rpc("estado",{p_rev:rev,p_sesion:sala});if(off){off=false;draw()}if(m==muts)apply(d)}catch{off=true;draw()}}setTimeout(poll,2600+Math.random()*800)}
-const nowT=()=>now.t||(now.g>=0?"Mezclando hacia "+gn(now.g):"Juanes Flechas"),nowA=()=>now.t?now.a:"DJ set";
+const nowT=()=>now.t||(now.g>=0?gn(now.g):"Juanes Flechas"),nowA=()=>now.t?now.a:"DJ set";
 const score=s=>s.up-s.down,rank=()=>songs.filter(s=>s.st!="off").sort((a,b)=>(b.st=="next")-(a.st=="next")||score(b)-score(a)||a.id-b.id);
 const lead=()=>G.map((g,i)=>i).filter(i=>i!=now.g).sort((a,b)=>G[b].v-G[a].v)[0];
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
@@ -254,14 +254,14 @@ $("mix").append(...G.map(g=>{const i=el("i");i.style.setProperty("--g",g.c);retu
 function draw(order){
   const L=lead(),any=G.some((g,i)=>g.v&&i!=now.g),tot=G.reduce((a,g)=>a+g.v,0)||1,mx=Math.max(1,...G.map(g=>g.v)),root=document.documentElement.style;
   root.setProperty("--lead",gc(L));root.setProperty("--ng",gc(now.g));
-  $$("[data-gn]").forEach(e=>e.textContent=now.g>=0?"Sonando "+gn(now.g):"En vivo");$$("[data-nt]").forEach(e=>e.textContent=nowT());$$("[data-na]").forEach(e=>e.textContent=nowA());
+  $$("[data-gn]").forEach(e=>e.textContent=now.g>=0?(now.t?"Sonando "+gn(now.g):"Mezclando hacia"):"En vivo");$$("[data-nt]").forEach(e=>e.textContent=nowT());$$("[data-na]").forEach(e=>e.textContent=nowA());
   if(view=="publico"){if(tab=="c")list($("lp"),"p",order,60);else[...$("gs").children].forEach((b,i)=>{b.style.setProperty("--p",G[i].v/mx);b.lastChild.textContent=Math.round(G[i].v/tot*100)+"%";b.setAttribute("aria-pressed",myG==i)})}
   if(view=="dj"){list($("ld"),"d",order,60);
     $("swp").textContent=any?`${G[L].v} ${G[L].v==1?"voto pide":"votos piden"} cambio a`:"Cambio de género";$("swg").textContent=any?G[L].n:"Aún sin votos";$("swb").textContent=any?"Cambiar a "+G[L].n:"Esperando votos";$("swb").disabled=!any;
     [...$("mix").children].forEach((e,i)=>e.style.setProperty("--w",G[i].v));
     const r=rank(),h=r.filter(find).length;$("cnt").textContent=off?"Sin conexión, reintentando":cat.s.length?`Tienes ${h} de ${r.length} pedidos`:`${r.length} pedidos`;
     $("src").textContent=cat.s.length?`Disco D: ${cat.s.length.toLocaleString("es-CL")} temas enlazados, ${counts[L]||0} de ${G[L].n}. Beatport y Apple Music: por enlazar.`:"Cargando tu catálogo"}
-  if(view=="pantalla"){list($("ls"),"s",order,5);$("sh").textContent=any?G[L].n+" va ganando":"Tú eliges lo que suena";$("snp").textContent=now.t?`Suena ${now.t}, ${now.a}`:nowT()}
+  if(view=="pantalla"){list($("ls"),"s",order,5);$("sh").textContent=any?G[L].n+" va ganando":"Tú eliges lo que suena";$("snp").textContent=now.t?`Suena ${now.t}, ${now.a}`:(now.g>=0?"Mezclando hacia ":"")+nowT()}
   $("f").hidden=!open;$("closed").hidden=open;$("pause").textContent=open?"Pausar pedidos":"Abrir pedidos";
 }
 async function ask(t,a,g=-1){
