@@ -93,7 +93,8 @@ main{position:relative;z-index:2;flex:1;min-height:0;width:100%;max-width:560px;
 
 /* Público */
 .hd1{display:flex;align-items:center;gap:9px;flex:none;font-weight:600;font-size:15px}.hd1 img{width:30px;height:30px}.hd1 span{flex:1}
-.hd1 button{background:#0006;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);min-height:44px;font-size:14px;padding:0 15px}
+.hd1 button{background:#0006;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);min-height:44px;font-size:17px;padding:0;width:44px;flex:none}
+.hd1 .ig{display:grid;place-items:center;min-height:44px;padding:0 18px;border-radius:99px;background:#fff;color:#000;text-decoration:none;font-size:15px;flex:none}
 .now{height:clamp(92px,17vh,160px);display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:14px;flex:none;transition:height .35s var(--ease),opacity .2s,padding .3s}
 .now small{font-size:14px;color:#ffffffd9;text-shadow:0 1px 10px #000}
 .now .d{font-size:clamp(27px,8vw,38px);margin:2px 0 3px;text-shadow:0 2px 24px #000a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-bottom:3px}
@@ -195,7 +196,7 @@ li.top .t small{color:#ffffffd9;margin-top:3px}li.top .vp{background:#0005}
 </section>
 
 <main id="publico">
-  <div class="hd1"><img src="logo.png" alt=""><span>Juanes Flechas</span><button id="help">Cómo funciona</button></div>
+  <div class="hd1"><img src="logo.png" alt=""><span class="cut">Juanes Flechas</span><a class="ig" href="https://www.instagram.com/juanesflechas/" target="_blank" rel="noopener" aria-label="Seguir a @juanesflechas en Instagram">Instagram</a><button id="help" aria-label="Cómo funciona">?</button></div>
   <div id="pc" style="display:flex;flex-direction:column;flex:1;min-height:0">
     <div class="now"><small data-gn></small><div class="d" data-nt></div><span class="cut" data-na></span></div>
     <form id="f" autocomplete="off"><input id="q" aria-label="Pide cualquier canción" placeholder="Pide cualquier canción" maxlength="80" enterkeyhint="send"><button>Pedir</button><div class="sug" id="sug" hidden></div></form>
@@ -216,7 +217,7 @@ li.top .t small{color:#ffffffd9;margin-top:3px}li.top .vp{background:#0005}
 </main>
 
 <main id="pantalla" hidden>
-  <div class="l"><div class="qr" id="qr"></div><p>Escanea, pide y vota<span id="qx"><br>(QR de ejemplo)</span></p></div>
+  <div class="l"><div class="qr" id="qr"></div><p>Escanea, pide y vota<span id="qx"><br>(QR de ejemplo)</span></p><p style="font-weight:500">Instagram: @juanesflechas</p></div>
   <div><h1 id="shh"></h1><p class="np" id="snp"></p><ol id="ls"></ol></div>
 </main>
 <div id="wipe" hidden><p>Ustedes votaron. Cambiamos a</p><div class="d"></div></div>
@@ -272,7 +273,7 @@ function find(s){
   s.v=cat.s.length;s.n=r.length;return s.hit=r[0]?.[0]||null;
 }
 let tt;
-function toast(m,undo){const b=$("toast"),k=b.lastElementChild;b.firstElementChild.textContent=m;k.hidden=!undo;k.onclick=()=>{undo();b.hidden=true;draw(true)};b.hidden=false;clearTimeout(tt);tt=setTimeout(()=>b.hidden=true,3500)}
+function toast(m,undo,lab){const b=$("toast"),k=b.lastElementChild;b.firstElementChild.textContent=m;k.hidden=!undo;k.textContent=lab||"Deshacer";k.onclick=()=>{undo();b.hidden=true;draw(true)};b.hidden=false;clearTimeout(tt);tt=setTimeout(()=>b.hidden=true,3500)}
 function vote(s,d){if(s.my==1)s.up--;if(s.my==-1)s.down--;s.my=s.my==d?0:d;if(s.my==1){s.up++;kick=1}if(s.my==-1)s.down++;draw();if(LIVE)send("votar",{p_id:s.id,p_v:s.my})}
 function voteG(i){if(myG>=0)G[myG].v--;myG=myG==i?-1:i;if(myG>=0){G[i].v++;kick=1.4}draw();if(LIVE)send("genero",{p_g:myG})}
 function set(s,st){const p=s.st,n=now;if(LIVE)dj(st,s.id);s.st=st=="play"?"off":st;if(st=="play")now={t:s.t,a:s.a,g:s.g};draw(true);
@@ -338,7 +339,7 @@ async function ask(t,a,g=-1,im=""){
     if(same){if(same.my!=1)vote(same,1);toast("Ya estaba pedida. Sumamos tu voto")}
     $("q").blur();$("sug").hidden=true;
     const d=same?{cancion:same.id,res:"ok"}:await send("pedir",{p_t:t.slice(0,80),p_a:a.slice(0,80),p_g:g});if(!d||!d.res)return;
-    if(!same)toast({nuevo:"Pedido enviado",repetido:"Ya estaba pedida. Sumamos tu voto",limite:"Ya usaste tus 3 pedidos. Vota por otros",pausa:"Los pedidos están en pausa",lleno:"La lista está llena. Vota por otros"}[d.res]);
+    if(!same)toast({nuevo:"Pedido enviado",repetido:"Ya estaba pedida. Sumamos tu voto",limite:"Ya usaste tus 3 pedidos. Vota por otros",pausa:"Los pedidos están en pausa",lleno:"La lista está llena. Vota por otros"}[d.res],d.res=="nuevo"?()=>window.open("https://www.instagram.com/juanesflechas/","_blank","noopener"):null,"Seguir a Juanes");
     if(d.res=="nuevo")kick=1.4;if(d.cancion){$("q").value="";draw(true);$("lp").querySelector(`[data-id="${d.cancion}"]`)?.scrollIntoView({block:"nearest"})}
     return}
   const ex=songs.find(s=>s.st!="off"&&base(s.t)==base(t)&&(!a||!s.a||norm(s.a).split(" ").some(w=>w.length>2&&norm(a).includes(w))));
