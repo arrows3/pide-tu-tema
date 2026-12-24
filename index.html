@@ -239,7 +239,7 @@ const M="https://is1-ssl.mzstatic.com/image/thumb/",ART={"Vivir Mi Vida":M+"Musi
 const okImg=u=>/^https:\/\/is\d-ssl\.mzstatic\.com\/image\/[^\s"'<>]+$/.test(u||"")?u:"";
 function art(u,g){const d=el("div","art");d.style.setProperty("--g",g);u=okImg(u);if(u){const i=new Image;i.alt="";i.decoding="async";i.onerror=()=>i.remove();i.src=u;d.append(i)}return d}
 // Busca la carátula en el catálogo público de Apple. Si no responde rápido, el pedido sale igual.
-async function cover(t,a){if(ART[t])return ART[t];if(!a||!LIVE)return"";try{const d=await(await fetch("https://itunes.apple.com/search?media=music&entity=song&country=CL&limit=5&term="+encodeURIComponent(t+" "+a.split(/[,&]| ft| feat/)[0]),{signal:AbortSignal.timeout?.(1800)})).json(),x=d.results.find(x=>base(x.trackName)==base(t))||d.results[0];return okImg((x?.artworkUrl100||"").replace("100x100bb","300x300bb"))}catch{return""}}
+async function cover(t,a){if(ART[t])return ART[t];if(!a||!LIVE)return"";try{const d=await(await fetch("https://itunes.apple.com/search?media=music&entity=song&country=CL&limit=5&term="+encodeURIComponent(t+" "+a.split(/[,&]| ft| feat/)[0]),{signal:AbortSignal.timeout?.(1800)})).json(),x=d.results.find(x=>base(x.trackName)==base(t));return okImg((x?.artworkUrl100||"").replace("100x100bb","300x300bb"))}catch{return""}}
 const mk=(t,a,g,up,down=0)=>({img:ART[t],id:++id,t,a,g,up,down,my:0,st:"on"});
 let songs=[mk("Gasolina","Daddy Yankee",0,17,1),mk("Losing It","FISHER",5,13,2),mk("Ojitos Rojos","Grupo Frontera, Ke Personajes",1,11,1),mk("Stereo Love","Edward Maya",2,9,2),mk("Traicionera","Américo",1,7),mk("Eat Your Man","Dom Dolla, Nelly Furtado",5,5,1),mk("Provenza","Karol G",0,4),mk("Angel In The Dark","Anyma, Massano",6,3)];
 if(LIVE){songs=[];G.forEach(g=>g.v=0);now={t:"",a:"",g:-1};$("nav").hidden=true;$("qx").hidden=true;$("foot").hidden=false}
@@ -247,13 +247,13 @@ const persona=store.get("pedidos-persona")||crypto.randomUUID();store.set("pedid
 let sala=0,rev=0,ronda=0,muts=0,off=false,clave=null;
 async function rpc(fn,body){
   const r=await fetch(API+fn,{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify({p_persona:persona,...body}),signal:AbortSignal.timeout?.(9000)});
-  if(r.status==404&&"p_img"in body){const{p_img,...b}=body;return rpc(fn,b)}if(!r.ok)throw Error(r.status);return r.json()}
+  if(!r.ok)throw Error(r.status);return r.json()}
 function apply(d){
   if(!d||d.igual||!d.id||(d.id==sala&&d.rev<rev))return;
   const nueva=sala&&d.id!=sala,giro=!nueva&&ronda&&d.ronda>ronda;
   sala=d.id;rev=d.rev;ronda=d.ronda;open=d.open;now=d.now;myG=d.myg;d.gv.forEach((v,i)=>G[i].v=v);
   const old=new Map(songs.map(s=>[s.id,s]));songs=d.songs.map(s=>Object.assign(old.get(s.id)||{},s));
-  if(giro&&now.g>=0)wipe(now.g);draw(nueva)}
+  if(giro&&now.g>=0)wipe(now.g);draw(nueva);covers()}
 async function send(fn,body,after){muts++;try{const d=await rpc(fn,body);off=false;if(d.res=="clave"){toast("Este link de cabina no es válido");return}if(after)after(d);apply(d);return d}catch{toast("Sin conexión. Inténtalo de nuevo");rev=0}finally{muts++}}
 const dj=(a,id=null,g=null)=>send("dj",{p_clave:clave,p_accion:a,p_id:id,p_g:g});
 async function poll(){if(!document.hidden){const m=muts;try{const d=await rpc("estado",{p_rev:rev,p_sesion:sala});if(off){off=false;draw()}if(m==muts)apply(d)}catch{off=true;draw()}}setTimeout(poll,2600+Math.random()*800)}
@@ -322,12 +322,22 @@ function draw(order){
   if(view=="pantalla"){list($("ls"),"s",order,5);$("shh").textContent=any?G[L].n+" va ganando":"Tú eliges lo que suena";$("snp").textContent=now.t?`Suena ${now.t}, ${now.a}`:(now.g>=0?"Mezclando hacia ":"")+nowT()}
   $("f").hidden=!open;$("closed").hidden=open;$("pause").textContent=open?"Pausar pedidos":"Abrir pedidos";
 }
+// Carátulas: cada equipo las busca de a una y las recuerda, para no saturar el catálogo.
+let CV={};try{CV=JSON.parse(store.get("pedidos-caratulas")||"{}")}catch{}
+const ck=(t,a)=>base(t)+"|"+norm(a);let busy=false;
+function keep(t,a,u){CV[ck(t,a)]=u;const e=Object.entries(CV).slice(-150);CV=Object.fromEntries(e);store.set("pedidos-caratulas",JSON.stringify(CV))}
+function paint(s){document.querySelectorAll(`li[data-id="${s.id}"]`).forEach(l=>{l.querySelector(".art").replaceWith(art(s.img,gc(s.g)));l.querySelector(".bg").style.backgroundImage=`url("${s.img}")`})}
+async function covers(){if(busy||!LIVE)return;busy=true;
+  for(;;){const L=rank().filter(s=>!s.img&&s.a);for(const s of L){const u=okImg(CV[ck(s.t,s.a)]);if(u){s.img=u;paint(s)}}
+    const s=L.find(s=>!s.img&&!s.tried);if(!s)break;s.tried=1;const u=await cover(s.t,s.a);if(u){keep(s.t,s.a,u);s.img=u;paint(s)}await nap(2500)}
+  busy=false}
 async function ask(t,a,g=-1,im=""){
+  if(okImg(im)&&LIVE)keep(t,a,im);
   if(LIVE){if(g<0){const h=find({t,a});if(h)g=h[2]}
     const same=songs.find(s=>base(s.t)==base(t)&&(!a||!s.a||norm(s.a).split(" ").some(w=>w.length>2&&norm(a).includes(w))));
     if(same){if(same.my!=1)vote(same,1);toast("Ya estaba pedida. Sumamos tu voto")}
     $("q").blur();$("sug").hidden=true;
-    const d=same?{cancion:same.id,res:"ok"}:await send("pedir",{p_t:t.slice(0,80),p_a:a.slice(0,80),p_g:g,p_img:okImg(im)||await cover(t,a)||null});if(!d||!d.res)return;
+    const d=same?{cancion:same.id,res:"ok"}:await send("pedir",{p_t:t.slice(0,80),p_a:a.slice(0,80),p_g:g});if(!d||!d.res)return;
     if(!same)toast({nuevo:"Pedido enviado",repetido:"Ya estaba pedida. Sumamos tu voto",limite:"Ya usaste tus 3 pedidos. Vota por otros",pausa:"Los pedidos están en pausa",lleno:"La lista está llena. Vota por otros"}[d.res]);
     if(d.res=="nuevo")kick=1.4;if(d.cancion){$("q").value="";draw(true);$("lp").querySelector(`[data-id="${d.cancion}"]`)?.scrollIntoView({block:"nearest"})}
     return}
