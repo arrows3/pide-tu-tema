@@ -310,6 +310,7 @@ fetch("catalogo.json").then(r=>r.json()).then(d=>{cat=d;for(const x of d.s)count
 // Bola de espejos: cada espejo toma el color de un género según su porcentaje de votos.
 var kick=0;
 const cv=$("gl"),gl=cv.getContext("webgl",{antialias:false,alpha:false,powerPreference:"low-power"});
+if(!gl)cv.style.background="radial-gradient(circle at 85% 8%,#5a4fd0 0,#1c1640 22%,#000 60%)";
 if(gl){
   const FS=`precision highp float;uniform vec2 r;uniform float t,k;uniform vec3 b,c[10],L;uniform float s[10];
   float h(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*7.13);}
