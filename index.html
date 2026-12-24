@@ -354,11 +354,11 @@ $("q").oninput=()=>{const v=norm($("q").value).split(" ").filter(Boolean),seen=n
   if(v.join("").length>1){const m=cat.s.filter(x=>{x.k??=norm(x[0]+" "+x[1]);return v.every(w=>x.k.includes(w))}).sort((p,q)=>(q.k.startsWith(v[0])-p.k.startsWith(v[0]))||p[0].length-q[0].length);
     for(const x of m){const k=base(x[0]);if(seen.has(k))continue;seen.add(k);r.push(x);if(r.length==4)break}}
   const raw=$("q").value.trim();sug(r,raw);clearTimeout(it);if(LIVE&&v.join("").length>2)it=setTimeout(async()=>{const w=$("q").value;try{
-    const d=await(await fetch("https://itunes.apple.com/search?media=music&entity=song&country=CL&limit=10&term="+encodeURIComponent(w))).json();if($("q").value!=w)return;
+    const d=await(await fetch("https://itunes.apple.com/search?media=music&entity=song&country=CL&limit=10&term="+encodeURIComponent(w))).json();if($("q").value!=w)return;const mod=t=>/[\(\[](?!feat|with|ft)| - |mashup| vs /i.test(t);d.results.sort((a,b)=>mod(a.trackName)-mod(b.trackName));
     for(const x of r){const m=d.results.find(y=>base(y.trackName)==base(x[0]));if(m)x.im=m.artworkUrl100.replace("100x100bb","300x300bb")}
-    const out=r.slice(0,2),rest=r.slice(2);
-    for(const x of d.results){if(out.length>3)break;const k=base(x.trackName);if(seen.has(k))continue;seen.add(k);const y=[x.trackName,x.artistName,-1];y.im=x.artworkUrl100.replace("100x100bb","300x300bb");out.push(y)}
-    sug([...out,...rest].slice(0,4),raw)}catch{}},350)};
+    const out=[...r],nq=norm(w);
+    for(const x of d.results){if(out.length>8)break;const k=base(x.trackName);if(seen.has(k))continue;seen.add(k);const y=[x.trackName,x.artistName,-1];y.im=x.artworkUrl100.replace("100x100bb","300x300bb");out.push(y)}
+    const pt=x=>{const b=base(x[0]);return(b==nq?0:nq.includes(b)&&norm(x[1]).split(" ").some(z=>z.length>2&&nq.includes(z))?0:2)+mod(x[0])};sug(out.sort((a,b)=>pt(a)-pt(b)).slice(0,4),raw)}catch{}},350)};
 let it;
 function sug(r,raw){const b=$("sug"),bt=f=>{const k=el("button");k.type="button";k.onpointerdown=e=>e.preventDefault();k.onclick=f;return k};
   const L=r.map(x=>{const k=bt(()=>ask(x[0],x[1],x[2],x.im)),d=el("div","x");d.append(el("b","cut",x[0]),el("small","cut",x[1]));k.append(art(x.im||ART[x[0]],gc(x[2])),d);return k});
