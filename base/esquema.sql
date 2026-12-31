@@ -104,3 +104,25 @@ begin
 end $$;
 revoke all on function public.pedidos_estado(uuid,bigint,bigint),public.pedidos_pedir(uuid,text,text,int),public.pedidos_votar(uuid,bigint,int),public.pedidos_genero(uuid,int),public.pedidos_dj(uuid,text,text,bigint,int) from public;
 grant execute on function public.pedidos_estado(uuid,bigint,bigint),public.pedidos_pedir(uuid,text,text,int),public.pedidos_votar(uuid,bigint,int),public.pedidos_genero(uuid,int),public.pedidos_dj(uuid,text,text,bigint,int) to anon,authenticated;
+
+-- Lo que Juanes ya tocó en la noche actual. Solo se lee y se cambia con la clave de cabina.
+create table public.pedidos_tocada(
+  id bigint generated always as identity primary key, sesion bigint not null references public.pedidos_sesion on delete cascade,
+  t text not null check(char_length(t) between 1 and 200), a text not null default '' check(char_length(a)<=200), creada timestamptz not null default now());
+create index on public.pedidos_tocada(sesion);
+alter table public.pedidos_tocada enable row level security;
+revoke all on public.pedidos_tocada from anon,authenticated;
+create function public.pedidos_tocadas(p_persona uuid,p_clave text,p_accion text default 'ver',p_t text default '',p_a text default '',p_id bigint default null) returns jsonb language plpgsql security definer set search_path='' as $$
+declare k bigint; n bigint;
+begin
+  if not exists(select 1 from public.pedidos_config where dj_hash=encode(sha256(convert_to(coalesce(p_clave,''),'UTF8')),'hex')) then
+    return '{"res":"clave"}'; end if;
+  select max(id) into k from public.pedidos_sesion;
+  if p_accion='si' and char_length(btrim(coalesce(p_t,'')))>0 then
+    insert into public.pedidos_tocada(sesion,t,a) values(k,left(btrim(p_t),200),left(btrim(coalesce(p_a,'')),200)) returning id into n;
+  elsif p_accion='no' then delete from public.pedidos_tocada where id=p_id and sesion=k;
+  elsif p_accion<>'ver' then raise exception 'accion'; end if;
+  return jsonb_build_object('id',n,'l',coalesce((select jsonb_agg(jsonb_build_object('id',id,'t',t,'a',a) order by id) from public.pedidos_tocada where sesion=k),'[]'));
+end $$;
+revoke all on function public.pedidos_tocadas(uuid,text,text,text,text,bigint) from public;
+grant execute on function public.pedidos_tocadas(uuid,text,text,text,text,bigint) to anon,authenticated;
