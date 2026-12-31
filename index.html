@@ -159,6 +159,7 @@ li.top .t small{color:#ffffffd9;margin-top:3px}li.top .vp{background:#0005}
 .bus input,#hbpm{height:46px;border-radius:14px;border:0;background:#fff;color:#000;padding:0 16px;font:inherit;font-size:16px}
 #hoja{position:fixed;inset:0;z-index:31;display:flex;flex-direction:column;background:#0b0b0d;padding:calc(12px + var(--st)) max(16px,calc(50% - 280px)) 0}
 #hoja[hidden]{display:none}
+.lk{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:99px;background:#ffffff1a;color:#fff;font-weight:600;font-size:14px;text-decoration:none;white-space:nowrap}.lks{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 .hh{display:flex;align-items:center;gap:12px;flex:none}.hh h2{flex:1;min-width:0;font-size:24px;line-height:1.1;overflow-wrap:anywhere}.hh button{background:#fff;color:#000}
 .hb{display:flex;align-items:center;gap:10px;margin:10px 0 0;flex:none;font-size:15px;color:var(--soft)}.hb[hidden]{display:none}#hbpm{width:84px;text-align:center}
 #hl{flex:1;min-height:0;overflow-y:auto;padding:4px 0 calc(24px + var(--sb));overscroll-behavior:contain}
@@ -221,7 +222,7 @@ li.top .t small{color:#ffffffd9;margin-top:3px}li.top .vp{background:#0005}
 <main id="dj" hidden>
   <div class="sw" id="sw"><p id="swp"></p><div class="d" id="swg"></div><div class="two"><button class="w" id="swb"></button><label><span>Otro</span><select id="swo" aria-label="Elegir otro género"></select></label></div></div>
   <div class="mix" id="mix"></div>
-  <div class="bus"><input id="bq" type="search" aria-label="Buscar en toda tu música" placeholder="Busca en toda tu música" autocomplete="off"><button id="btoc">Tocadas</button></div>
+  <div class="bus"><input id="bq" type="search" aria-label="Buscar dónde está una canción" placeholder="¿Dónde está? Escribe una canción" enterkeyhint="search" autocomplete="off"><button id="btoc">Tocadas</button></div>
   <div class="hd"><span id="cnt"></span><button id="pause">Pausar pedidos</button></div>
   <ol id="ld"></ol>
   <div class="foot" id="foot" hidden><a href="#pantalla" target="_blank" rel="noopener">Abrir pantalla QR</a><button id="nueva">Empezar noche nueva</button></div>
@@ -292,7 +293,23 @@ function findB(s){if(s.vb===cat.b.length)return s.hb;const t={t:s.t,a:s.a},b=bas
 const pal=x=>" "+norm(x.replace(/[-–_\/·]/g," "))+" ",voz=a=>pal(a).trim().split(" ").filter(w=>w.length>2&&!["the","and","los","las","feat"].includes(w));
 let toc=[],ocup=0;
 const rango=x=>{const m=x[0].match(/(\d{2,3})\s*[-–]\s*(\d{2,3})/),r=m?[+m[1],+m[2]]:x[6]?[x[3],x[6]]:null;return r&&r.every(n=>n>=60&&n<=180)&&Math.abs(r[0]-r[1])>9?r:null};
-const lugar=(x,d)=>(d?"Disco D: ":"Beatport: ")+cat.w[x[4]]+(x[3]?`, ${x[3]}${x[6]?" a "+x[6]:""} BPM`:"");
+// x[7]: otras listas de Beatport donde también está (sets y listas por artista).
+const tb=x=>x[7]?.length?". También en "+x[7].map(i=>cat.w[i]).join(", "):"";
+const lugar=(x,d)=>(d?"Disco D: MI MUSICA, ":"Beatport: ")+cat.w[x[4]]+(x[3]?`, ${x[3]}${x[6]?" a "+x[6]:""} BPM`:"")+tb(x);
+const enBP=q=>"https://www.beatport.com/es/search/tracks?q="+encodeURIComponent(q),enAM=q=>"https://music.apple.com/cl/search?term="+encodeURIComponent(q);
+const link=(t,u)=>{const a=el("a","lk",t);a.href=u;a.target="_blank";a.rel="noopener";return a};
+// Si no está en tu música, busca el tema en Apple Music y deja listo el link a Beatport.
+const FU=new Map;
+function fuera(q){const k=norm(q);if(!FU.has(k)){const o={r:null};FU.set(k,o);
+    fetch("https://itunes.apple.com/search?media=music&entity=song&country=CL&limit=12&term="+encodeURIComponent(q),{signal:AbortSignal.timeout?.(7000)}).then(r=>r.json()).then(d=>{const v=new Set;o.r=d.results.filter(x=>{const c=base(x.trackName)+voz(x.artistName)[0];return!v.has(c)&&v.add(c)}).slice(0,6)}).catch(()=>{FU.delete(k);o.r=[];o.e=1}).finally(()=>pinta())}
+  return FU.get(k)||{r:[],e:1}}
+function online(q,ya=[]){const o=fuera(q),out=[el("h3","","Buscar en streaming")],l=el("div","lks");l.append(link("Buscar en Beatport",enBP(q)),link("Buscar en Apple Music",enAM(q)));out.push(l);
+  if(!o.r)out.push(el("p","","Buscando en Apple Music…"));
+  else if(!o.r.length)out.push(el("p","",o.e?"Apple Music no respondió. Usa los botones de arriba.":"Tampoco aparece en Apple Music. Revisa cómo está escrita."));
+  else for(const x of o.r){const s={t:x.trackName,a:x.artistName},m=find(s)||findB(s);if(m){if(!ya.includes(m))out.push(item(m,!!find(s),1));continue}
+    const e=el("div","it"),c=el("div"),u=usado(s);c.append(el("b","",s.t),el("small","",s.a),el("small","lb","No la tienes. Está en Apple Music"));if(u)c.append(el("small","ya",u));
+    e.append(c,link("Apple",x.trackViewUrl?.startsWith("https://music.apple.com/")?x.trackViewUrl:enAM(s.a+" "+s.t)),link("Beatport",enBP(s.t+" "+s.a.split(/[,&]/)[0])));out.push(e)}
+  return out}
 // ¿El tema s está dentro de x? Sirve para el original, un remix o un mashup que lo contiene.
 function dentro(s,t,a){const b=base(s.t),as=voz(s.a);if(!b)return 0;const all=pal(a+" "+t),ar=!as.length||as.some(w=>all.includes(" "+w+" "));
   // Muchos edits no nombran al artista del segundo tema (“EoO DJ OD Gasolina Hype Edit”).
@@ -318,9 +335,9 @@ function sigue(s,ref){ref||=find(s)||findB(s);const bpm=()=>+$("hbpm").value||0,
     sec("Subir",R.filter(q=>q[2][1]>q[2][0]).sort(ord),5,"No tienes una transición que suba desde este BPM.");
     sec("Bajar",R.filter(q=>q[2][1]<q[2][0]).sort(ord),5,"No tienes una transición que baje desde este BPM.");
     return out},ref?.[3]||findB(s)?.[3]||0)}
-function busca(){const v=pal($("bq").value).trim().split(" ").filter(Boolean);if(v.join("").length<2)return;
+function busca(){const v=pal($("bq").value).trim().split(" ").filter(Boolean);if(v.join("").length<2)return;const q0=$("bq").value.trim();
   hoja("Tu música",()=>{const f=(L,d)=>L.filter(x=>{x.p??=pal(x[0]+" "+x[1]);return v.every(w=>x.p.includes(w))}).sort((p,q)=>(q[5]||0)-(p[5]||0)||p[0].length-q[0].length).map(x=>[x,d]),D=f(cat.s,1),B=f(cat.b,0);
-    return D.length+B.length?[el("p","",`${D.length} en tu disco D y ${B.length} en Beatport`),...[...D.slice(0,40),...B.slice(0,40)].map(q=>item(...q,1))]:[el("p","","No la tienes en el disco D ni en tus listas de Beatport.")]})}
+    return D.length+B.length?[el("p","",`${D.length} en tu disco D y ${B.length} en Beatport`),...[...D.slice(0,40),...B.slice(0,40)].map(q=>item(...q,1)),...(D.length+B.length<6?online(q0,[...D,...B].map(q=>q[0])):[])]:[el("p","","No la tienes en el disco D ni en tus listas de Beatport."),...online(q0)]})}
 let tt;
 function toast(m,undo,lab){const b=$("toast"),k=b.lastElementChild;b.firstElementChild.textContent=m;k.hidden=!undo;k.textContent=lab||"Deshacer";k.onclick=()=>{undo();b.hidden=true;draw(true)};b.hidden=false;clearTimeout(tt);tt=setTimeout(()=>b.hidden=true,3500)}
 function vote(s,d){if(s.my==1)s.up--;if(s.my==-1)s.down--;s.my=s.my==d?0:d;if(s.my==1){s.up++;kick=1}if(s.my==-1)s.down++;draw();if(LIVE)send("votar",{p_id:s.id,p_v:s.my})}
@@ -358,8 +375,8 @@ function list(ol,k,order,max){
       const ln=(t,x)=>{const d=el("div");d.append(el("b","",t),x);L.push(d)};
       if(u)L.push(el("div","ya",u));
       if(h)ln(only?"Disco D, otra versión":"Disco D",`: ${only?h[0]+", ":""}${cat.w[h[4]]}${h[3]?`, ${h[3]} BPM`:""}${s.n>1?`. Tienes ${s.n} versiones`:""}`);
-      if(b)ln("Beatport",`: ${cat.w[b[4]]}${b[3]?`, ${b[3]} BPM`:""}`);
-      if(!h&&!b&&cat.s.length)ln("No la tienes",". Búscala en streaming");
+      if(b)ln("Beatport",`: ${cat.w[b[4]]}${b[3]?`, ${b[3]} BPM`:""}${tb(b)}`);
+      if(!h&&!b&&cat.s.length){const q=(s.t+" "+s.a.split(/[,&]/)[0]).trim(),d=el("div","lks");ln("No la tienes",". Búscala en:");d.append(link("Beatport",enBP(q)),link("Apple Music",enAM(q)));L.push(d)}
       w.replaceChildren(...L)}
   }
 }
